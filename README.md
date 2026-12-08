@@ -1,3 +1,41 @@
+
+# Restaurant SaaS
+
+A QR-first, multi-tenant Restaurant Management SaaS platform designed for restaurants in India.
+
+## Project Overview
+
+Restaurant SaaS aims to simplify restaurant operations through digital ordering and centralized management.
+
+## Key Features
+
+- QR-based digital menu and ordering
+- Restaurant owner dashboard
+- Multi-tenant architecture
+- User authentication
+- Role-based access control
+- Menu and restaurant management
+
+## Technology Stack
+
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Supabase
+- Prisma ORM
+- Better Auth
+- PostgreSQL
+
+## Current Status
+
+Currently under active development.
+Core authentication, restaurant management architecture and initial database models are being developed.
+
+## Vision
+
+To make modern restaurant technology accessible to small and medium-sized restaurants across India.
+
 # mise. Restaurant SaaS
 
 A responsive owner dashboard and modular-monolith foundation built with Next.js App Router, React, TypeScript, Tailwind CSS 4, Prisma ORM 7, PostgreSQL, and Better Auth.
