@@ -1,0 +1,22 @@
+.auth-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 16px;background:var(--canvas)}
+.auth-card{width:min(100%,430px);padding:32px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.auth-brand{display:inline-flex;align-items:center;gap:8px;color:var(--text);font-size:23px;font-weight:750;letter-spacing:-1px;text-decoration:none}
+.auth-brand>span:first-child{height:31px;width:31px;display:grid;place-items:center;border-radius:9px;background:#8072f5;color:white}
+.auth-brand-dot{color:#9285ff;margin-left:-8px}
+.auth-heading{margin:28px 0 22px}
+.auth-kicker{margin:0 0 8px;color:var(--accent);font-size:9px;font-weight:700;letter-spacing:1.1px}
+.auth-heading h1,.auth-card>h1{margin:0 0 7px;color:var(--text);font-size:23px;letter-spacing:-.5px}
+.auth-heading>p:last-child,.auth-card>p:not(.auth-kicker){margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.auth-form{display:grid;gap:8px}
+.auth-form label{margin-top:5px;color:var(--text);font-size:11px;font-weight:600}
+.auth-form input{width:100%;height:40px;padding:0 11px;border:1px solid var(--line);border-radius:7px;background:var(--surface-subtle);color:var(--text);outline:none;font-size:12px}
+.auth-form input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.auth-error{margin:4px 0;color:#c94e5b;font-size:11px;line-height:1.5}
+.auth-submit{width:100%;min-height:41px;margin-top:10px;padding:0 13px;border:0;border-radius:7px;background:#7669e8;color:#fff;font-size:11px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.auth-submit:hover{background:#675ad5}
+.auth-submit:disabled{opacity:.65;cursor:wait}
+.auth-submit-link{width:max-content;margin-top:16px}
+.auth-switch{margin:19px 0 0;text-align:center;color:var(--muted);font-size:10px}
+.auth-switch a{color:var(--accent);font-weight:650;text-decoration:none}
+.auth-footnote{margin:15px 0 0;color:var(--subtle);font-size:9px;text-align:center;line-height:1.5}
+@media(max-width:480px){.auth-card{padding:25px 20px}}

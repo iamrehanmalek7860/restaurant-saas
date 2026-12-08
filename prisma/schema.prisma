@@ -1,0 +1,252 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  MANAGER
+  STAFF
+}
+
+enum FoodType {
+  VEGETARIAN
+  NON_VEGETARIAN
+}
+
+enum MenuItemAvailability {
+  AVAILABLE
+  SOLD_OUT
+}
+
+enum MenuPublicationStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ModifierSelectionMode {
+  SINGLE
+  MULTIPLE
+}
+
+model User {
+  id             String                 @id @default(uuid()) @db.Uuid
+  email          String                 @unique @db.VarChar(320)
+  displayName    String                 @db.VarChar(160)
+  image          String?                @db.Text
+  emailVerified  Boolean                @default(false)
+  identitySubject String?               @unique @db.VarChar(255)
+  createdAt      DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @db.Timestamptz(3)
+  memberships    RestaurantMembership[]
+  sessions       Session[]
+  accounts       Account[]
+
+  @@index([createdAt])
+}
+
+// A Restaurant is the tenant and the single operating location in the MVP.
+// Add a Branch model and branch-scoped foreign keys when multi-branch support is introduced.
+model Restaurant {
+  id          String                  @id @default(uuid()) @db.Uuid
+  name        String                  @db.VarChar(160)
+  slug        String                  @unique @db.VarChar(80)
+  createdAt   DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime                @updatedAt @db.Timestamptz(3)
+  memberships RestaurantMembership[]
+  settings    RestaurantSettings?
+  categories  MenuCategory[]
+  menuItems   MenuItem[]
+  menuStatus  MenuPublicationStatus @default(DRAFT)
+  menuPublishedAt DateTime? @db.Timestamptz(3)
+  itemVariants MenuItemVariant[]
+  modifierGroups MenuModifierGroup[]
+  modifierOptions MenuModifierOption[]
+
+  @@index([createdAt])
+}
+
+model RestaurantMembership {
+  id           String         @id @default(uuid()) @db.Uuid
+  restaurantId String         @db.Uuid
+  userId       String         @db.Uuid
+  role         MembershipRole @default(STAFF)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+  restaurant   Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, userId])
+  @@index([userId, restaurantId])
+  @@index([restaurantId, role])
+}
+
+model RestaurantSettings {
+  id           String     @id @default(uuid()) @db.Uuid
+  restaurantId String     @unique @db.Uuid
+  currencyCode String     @db.Char(3)
+  timeZone     String     @default("UTC") @db.VarChar(64)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+}
+
+model MenuCategory {
+  id           String       @id @default(uuid()) @db.Uuid
+  restaurantId String       @db.Uuid
+  name         String       @db.VarChar(100)
+  description  String?      @db.VarChar(500)
+  sortOrder    Int          @default(0)
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items        MenuItem[]
+
+  // The composite unique key allows MenuItem to enforce same-tenant categories with a composite FK.
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, name])
+  @@index([restaurantId, isActive, sortOrder])
+}
+
+model MenuItem {
+  id           String        @id @default(uuid()) @db.Uuid
+  restaurantId String        @db.Uuid
+  categoryId   String?       @db.Uuid
+  name         String        @db.VarChar(160)
+  description  String?       @db.VarChar(1000)
+  priceMinor   Int
+  imagePath    String?       @db.VarChar(500)
+  foodType     FoodType      @default(VEGETARIAN)
+  dietaryLabels String[]     @default([])
+  availability MenuItemAvailability @default(AVAILABLE)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category     MenuCategory? @relation(fields: [restaurantId, categoryId], references: [restaurantId, id], onDelete: Restrict)
+  variants     MenuItemVariant[]
+  modifierGroups MenuModifierGroup[]
+
+  @@unique([restaurantId, id])
+  @@index([restaurantId, isActive, name])
+  @@index([restaurantId, categoryId])
+  @@index([restaurantId, availability, isActive])
+}
+
+model MenuItemVariant {
+  id           String    @id @default(uuid()) @db.Uuid
+  restaurantId String    @db.Uuid
+  menuItemId   String    @db.Uuid
+  name         String    @db.VarChar(100)
+  priceMinor   Int
+  sortOrder    Int       @default(0)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItem     MenuItem  @relation(fields: [restaurantId, menuItemId], references: [restaurantId, id], onDelete: Cascade)
+
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, menuItemId, name])
+  @@index([restaurantId, menuItemId, isActive, sortOrder])
+}
+
+model MenuModifierGroup {
+  id             String                @id @default(uuid()) @db.Uuid
+  restaurantId   String                @db.Uuid
+  menuItemId     String                @db.Uuid
+  name           String                @db.VarChar(100)
+  selectionMode  ModifierSelectionMode @default(MULTIPLE)
+  isRequired     Boolean               @default(false)
+  minSelections  Int                   @default(0)
+  maxSelections  Int?
+  sortOrder      Int                   @default(0)
+  isActive       Boolean               @default(true)
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @db.Timestamptz(3)
+  restaurant     Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  menuItem       MenuItem              @relation(fields: [restaurantId, menuItemId], references: [restaurantId, id], onDelete: Cascade)
+  options        MenuModifierOption[]
+
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, menuItemId, name])
+  @@index([restaurantId, menuItemId, isActive, sortOrder])
+}
+
+model MenuModifierOption {
+  id              String            @id @default(uuid()) @db.Uuid
+  restaurantId    String            @db.Uuid
+  modifierGroupId String            @db.Uuid
+  name            String            @db.VarChar(100)
+  priceDeltaMinor Int               @default(0)
+  sortOrder       Int               @default(0)
+  isActive        Boolean           @default(true)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @db.Timestamptz(3)
+  restaurant      Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  modifierGroup   MenuModifierGroup @relation(fields: [restaurantId, modifierGroupId], references: [restaurantId, id], onDelete: Cascade)
+
+  @@unique([restaurantId, id])
+  @@unique([restaurantId, modifierGroupId, name])
+  @@index([restaurantId, modifierGroupId, isActive, sortOrder])
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  token     String   @unique @db.VarChar(255)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress String?  @db.VarChar(64)
+  userAgent String?  @db.Text
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String    @db.VarChar(255)
+  providerId            String    @db.VarChar(100)
+  userId                String    @db.Uuid
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  idToken               String?   @db.Text
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?   @db.Text
+  password              String?   @db.Text
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String   @db.VarChar(255)
+  value      String   @db.Text
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@index([expiresAt])
+}
+
+model RateLimit {
+  id          String @id @default(uuid()) @db.Uuid
+  key         String @unique @db.VarChar(255)
+  count       Int
+  lastRequest BigInt
+}

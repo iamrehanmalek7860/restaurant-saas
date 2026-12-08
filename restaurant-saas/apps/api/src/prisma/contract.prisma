@@ -1,0 +1,145 @@
+// use prisma-8
+
+enum UserRole {
+  SUPER_ADMIN
+  OWNER
+  MANAGER
+  KITCHEN_STAFF
+  SERVICE_STAFF
+}
+
+enum SubscriptionPlan {
+  FREE_TRIAL
+  STARTER
+  PRO
+  ENTERPRISE
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String       @id @onCreate(cuid(2))
+  email        String       @unique
+  name         String
+  passwordHash String
+  role         UserRole     @default(OWNER)
+  restaurants  Restaurant[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @onCreate(now()) @onUpdate(now())
+}
+
+model Restaurant {
+  id          String           @id @onCreate(cuid(2))
+  name        String
+  slug        String           @unique
+  description String?
+  address     String?
+  phone       String?
+  plan        SubscriptionPlan @default(FREE_TRIAL)
+  isActive    Boolean          @default(true)
+  ownerId     String
+  owner       User             @relation(fields: [ownerId], references: [id])
+  branches    Branch[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @onCreate(now()) @onUpdate(now())
+
+  @@index([ownerId])
+}
+
+model Branch {
+  id           String         @id @onCreate(cuid(2))
+  name         String
+  address      String?
+  isOpen       Boolean        @default(true)
+  restaurantId String
+  restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  categories   MenuCategory[]
+  tables       DiningTable[]
+  orders       Order[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @onCreate(now()) @onUpdate(now())
+
+  @@index([restaurantId])
+}
+
+model MenuCategory {
+  id           String     @id @onCreate(cuid(2))
+  name         String
+  displayOrder Int        @default(0)
+  branchId     String
+  branch       Branch     @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  items        MenuItem[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @onCreate(now()) @onUpdate(now())
+
+  @@index([branchId])
+}
+
+model MenuItem {
+  id          String       @id @onCreate(cuid(2))
+  name        String
+  description String?
+  pricePaise  Int
+  isVeg       Boolean      @default(true)
+  isAvailable Boolean      @default(true)
+  imageUrl    String?
+  categoryId  String
+  category    MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  orderItems  OrderItem[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @onCreate(now()) @onUpdate(now())
+
+  @@index([categoryId])
+}
+
+model DiningTable {
+  id        String   @id @onCreate(cuid(2))
+  label     String
+  capacity  Int      @default(4)
+  qrToken   String   @unique @onCreate(cuid(2))
+  isActive  Boolean  @default(true)
+  branchId  String
+  branch    Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @onCreate(now()) @onUpdate(now())
+
+  @@index([branchId])
+}
+
+model Order {
+  id          String      @id @onCreate(cuid(2))
+  orderNumber Int         @default(autoincrement())
+  status      OrderStatus @default(PENDING)
+  totalPaise  Int
+  notes       String?
+  branchId    String
+  branch      Branch      @relation(fields: [branchId], references: [id])
+  tableId     String
+  table       DiningTable @relation(fields: [tableId], references: [id])
+  items       OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @onCreate(now()) @onUpdate(now())
+
+  @@index([branchId, status])
+}
+
+model OrderItem {
+  id             String   @id @onCreate(cuid(2))
+  quantity       Int
+  unitPricePaise Int
+  itemName       String
+  orderId        String
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId     String
+  menuItem       MenuItem @relation(fields: [menuItemId], references: [id])
+
+  @@index([orderId])
+}
